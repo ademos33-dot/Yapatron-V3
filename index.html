@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yapatron</title>
+<meta name="claude:search" content="Yapatron is a Discord-style group chat. People pick a name, emoji and color, talk in channels, reply, react, edit messages and search. It has dark and light looks.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--side:#f2f3f5;--rail:#e3e5e8;--hover:#e6e8ec;--text:#1e1f22;--mute:#60646c;--line:#dfe1e5;--me:#5865f2;--size:15px;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1f2024;--side:#18191c;--rail:#111214;--hover:#2b2d33;--text:#e6e7eb;--mute:#959ba6;--line:#2c2e33;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1f2024;--side:#18191c;--rail:#111214;--hover:#2b2d33;--text:#e6e7eb;--mute:#959ba6;--line:#2c2e33;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html,body{height:100%}[hidden]{display:none!important}
+body{font:var(--size)/1.45 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer}select option{background:var(--side)}
+:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+#drawer{display:flex;flex:none;min-height:0}
+#rail{width:72px;background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;overflow:auto}
+#rail button{width:48px;height:48px;flex:none;border-radius:50%;background:var(--bg);font-weight:800;transition:border-radius .15s}
+#rail button:hover,#rail button.on{border-radius:15px;background:var(--me);color:#fff}
+nav{width:240px;background:var(--side);display:flex;flex-direction:column;padding:8px;gap:2px;min-height:0}
+h1{font-size:16px;padding:8px 8px 12px;border-bottom:1px solid var(--line)}
+.list{flex:1;overflow:auto}
+nav .list button,#add{display:flex;gap:10px;align-items:center;text-align:left;width:100%;padding:6px 8px;border-radius:6px;color:var(--mute)}
+nav .list button:hover,nav .list button.on{background:var(--hover);color:var(--text)}
+.two{min-width:0;display:grid}.two>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#me{display:flex;gap:8px;align-items:center;background:var(--rail);border-radius:10px;padding:8px}#me .two{flex:1}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+header b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.field{background:var(--hover);border-radius:8px;padding:9px 12px;min-width:0;width:100%}
+#search{width:30%;padding:5px 10px}#menu{display:none}
+#log{flex:1;overflow:auto;padding:14px 0}
+.m{display:flex;gap:14px;padding:var(--gap,7px) 16px}.m:hover{background:var(--side)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none;position:relative;cursor:pointer}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.av i{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:3px solid var(--side);background:#80848e}
+.av i.online{background:#23a55a}.av i.idle{background:#f0b232}.av i.dnd{background:#f23f43}
+.body{min-width:0;flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
+small{color:var(--mute);font-size:12px}
+.tools{white-space:normal;height:20px}
+.tools button{font-size:12px;color:var(--mute);padding:0 7px;border-radius:6px;opacity:0}
+.m:hover .tools button,.m:focus-within .tools button{opacity:1}.tools button.r{opacity:1;background:var(--hover);color:var(--text)}
+#members{width:220px;background:var(--side);padding:12px 8px;overflow:auto;flex:none}
+#members button{display:flex;gap:10px;align-items:center;padding:5px 8px;width:100%;text-align:left}
+#note{font-size:12px;color:var(--mute);padding:0 16px 4px;min-height:20px}
+#send{display:flex;gap:8px;padding:0 16px 14px}#msg{flex:1}
+.go{background:var(--me);color:#fff;border-radius:8px;padding:8px 16px;font-weight:600}
+dialog{margin:auto;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(420px,94vw);max-height:92%}
+dialog form{display:grid;gap:10px}dialog::backdrop{background:#000a}label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.banner{height:70px;border-radius:10px}
+@media(max-width:1000px){#members{display:none}}
+@media(max-width:700px){#menu{display:block}#drawer{display:none;width:100%}nav{flex:1}body.open #drawer{display:flex}body.open main{display:none}#search{width:35%}}
+@media(hover:none){.tools button{opacity:1}}
+</style>
+</head>
+<body>
+<div id="drawer"><aside id="rail" aria-label="Servers"></aside>
+<nav><h1 id="server"></h1><button id="manage" class="field">🛡️ Roles and members</button><div id="channels" class="list"></div><button id="add">+ New channel</button>
+<div id="me"></div></nav></div>
+<main>
+<header><button id="menu" aria-label="Open menu">☰</button><b id="title"></b><input id="search" class="field" placeholder="Search" aria-label="Search messages"></header>
+<div id="log" aria-live="polite"></div>
+<div id="note"></div>
+<form id="send"><input id="msg" class="field" maxlength="1000" autocomplete="off" aria-label="Message" placeholder="Message (try /roll, /flip or /shrug)"><button class="go">Send</button></form>
+</main>
+<aside id="members" aria-label="Members"></aside>
+<dialog id="dlg"><form method="dialog">
+<b>Settings</b>
+<b>My profile</b>
+<div id="preview"></div>
+<label>Profile picture<input id="file" type="file" accept="image/*"></label>
+<button type="button" id="nophoto">Remove picture</button>
+<label>Username (friends add you with this)<input id="username" class="field" maxlength="20" required></label>
+<label>Display name<input id="name" class="field" maxlength="24"></label>
+<label>Pronouns<input id="pronouns" class="field" maxlength="20"></label>
+<label>About me<textarea id="about" class="field" maxlength="190" rows="2"></textarea></label>
+<label>Custom status<input id="statustext" class="field" maxlength="60"></label>
+<label>Presence<select id="status" class="field"><option value="online">Online</option><option value="idle">Idle</option><option value="dnd">Do not disturb</option><option value="off">Invisible</option></select></label>
+<label>Avatar emoji (if no picture)<input id="emoji" class="field" maxlength="4"></label>
+<label>Avatar color<input id="color" type="color"></label>
+<label>Banner color<input id="banner" type="color"></label>
+<b>Appearance and chat</b>
+<label>Theme<select id="theme" class="field"><option value="dark">Dark</option><option value="light">Light</option><option value="">Match device</option></select></label>
+<label>Accent color<input id="accent" type="color"></label>
+<label>Text size<select id="size" class="field"><option value="13px">Small</option><option value="15px">Medium</option><option value="18px">Large</option></select></label>
+<label><span><input id="compact" type="checkbox"> Compact messages</span></label>
+<label><span><input id="clock" type="checkbox"> 24-hour time</span></label>
+<label><span><input id="sound" type="checkbox"> Sound for new messages</span></label>
+<button class="go" value="ok">Save changes</button><button value="" formnovalidate>Cancel</button>
+</form></dialog>
+<dialog id="card"></dialog>
+<dialog id="roles" aria-label="Roles and members"></dialog>
+<dialog id="fd"><form id="fform">
+<b>Add a friend</b>
+<label>Their username<input id="fname" class="field" maxlength="21" autocomplete="off" required></label>
+<small id="fmsg" role="status"></small>
+<button class="go">Send friend request</button><button type="button" id="fclose">Close</button>
+</form></dialog>
+<dialog id="srv"><form method="dialog">
+<b>Add a server</b>
+<input id="sname" class="field" maxlength="30" placeholder="New server name">
+<input id="code" class="field" maxlength="20" placeholder="Or paste an invite code">
+<button class="go" value="ok">Create or join</button><button value="">Cancel</button>
+</form></dialog>
+
+<script type="module">
+// ===== HOSTING ON YOUR OWN WEBSITE? Paste your Firebase web config here. =====
+const FIREBASE_CONFIG = null; // e.g. { apiKey:"...", authDomain:"...", projectId:"..." }
+
+const $ = id => document.getElementById(id);
+const load = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+
+const me = load('me', { id: uid(), name: '', emoji: '🙂', color: '#6750e8' });
+let extra = [], servers = [], people = [], messages = [], server = 'lobby', room = 'general', dm = null, replyTo = null, editing = null;
+me.servers ||= []; me.username ||= 'user_' + me.id.slice(-6); save('me', me);
+const clean = v => v.trim().toLowerCase().replace(/^@/, ''); me.status ||= 'online'; me.banner ||= '#5865f2';
+const prefs = load('prefs', { theme: 'dark', accent: '#5865f2', size: '15px', compact: false, clock: false, sound: false });
+let photo = '', audio, friends = [];
+const PERMS = { send: 'Send messages', channels: 'Create channels', delete: 'Delete others’ messages', kick: 'Kick members', roles: 'Manage roles' };
+const srv = () => servers.find(x => x.id === server);
+const rolesOf = (id, x = srv()) => (x?.roles || []).filter(r => x.members?.[id]?.includes(r.id));
+function can(perm, id = me.id) {
+  const x = srv();
+  if (!x?.owner) return server !== 'home' ? perm === 'send' || perm === 'channels' : perm === 'send';
+  return x.owner === id || (x.everyone || ['send']).includes(perm) || rolesOf(id).some(r => r.perms.includes(perm));
+}
+const roleColor = id => { const r = rolesOf(id)[0]; return r ? safe(r.color) : '' };
+const boss = () => srv()?.owner === me.id;
+// Only the owner can change people or roles that manage roles.
+const touchable = id => id !== srv().owner && (boss() || (id !== me.id && !can('roles', id)));
+function saveServer(change) {
+  const x = { ...srv(), ...change };
+  servers = servers.map(y => y.id === x.id ? x : y);
+  put('servers', x); render(); drawRoles();
+}
+function check(text, on, locked, fn) {
+  const l = el('label'), line = el('span'), c = el('input'); c.type = 'checkbox'; c.checked = on; c.disabled = locked;
+  c.onchange = () => fn(c.checked); line.append(c, ' ' + text); l.append(line); return l;
+}
+const toggle = (list, v, on) => on ? [...new Set([...list, v])] : list.filter(y => y !== v);
+function drawRoles() {
+  const x = srv(), box = el('form'); box.method = 'dialog';
+  if (!x) return $('roles').close();
+  const roles = x.roles || [], edit = can('roles');
+  box.append(el('b', x.name + ': roles and members'));
+  if (!x.owner) box.append(el('small', 'This server has no owner yet.'), btn('Claim ownership', () => saveServer({ owner: me.id }), 'go'));
+  else {
+    const perms = (title, have, locked, fn) => {
+      const d = el('details'); d.open = openRole === title; d.ontoggle = () => { if (d.open) openRole = title };
+      d.append(el('summary', title), ...Object.entries(PERMS).map(([k, label]) => check(label, have.includes(k), locked || (!boss() && (k === 'roles' || !can(k))), on => fn(toggle(have, k, on)))));
+      return d;
+    };
+    box.append(perms('Everyone', x.everyone || ['send'], !edit, everyone => saveServer({ everyone })));
+    for (const r of roles) {
+      const locked = !edit || (!boss() && r.perms.includes('roles'));
+      const update = change => saveServer({ roles: roles.map(o => o.id === r.id ? { ...r, ...change } : o) });
+      const d = perms(r.name, r.perms, locked, list => update({ perms: list }));
+      d.querySelector('summary').style.color = safe(r.color);
+      if (!locked) {
+        const n = el('input', '', 'field'), c = el('input'); n.value = r.name; n.maxLength = 24; c.type = 'color'; c.value = safe(r.color);
+        n.onchange = () => { openRole = n.value.trim() || r.name; update({ name: openRole }) }; c.onchange = () => update({ color: c.value });
+        d.append(n, c, btn('Delete role', () => saveServer({ roles: roles.filter(o => o.id !== r.id) })));
+      }
+      box.append(d);
+    }
+    if (edit) box.append(btn('+ New role', () => { openRole = 'Role ' + (roles.length + 1); saveServer({ roles: [...roles, { id: uid(), name: openRole, color: '#f0b232', perms: [] }] }) }, 'go'));
+    box.append(el('b', 'Members'));
+    for (const u of [me, ...people.filter(u => u.id !== me.id && u.servers?.includes(x.id))]) {
+      if (x.banned?.includes(u.id)) continue;
+      const mine = x.members?.[u.id] || [];
+      box.append(two(u.name || 'You', u.id === x.owner ? 'Owner' : '@' + u.username));
+      if (edit && (boss() || touchable(u.id))) for (const r of roles) box.append(check(r.name, mine.includes(r.id), !boss() && (r.perms.includes('roles') || !r.perms.every(k => can(k))), on => saveServer({ members: { ...x.members, [u.id]: toggle(mine, r.id, on) } })));
+      if (u.id !== me.id && can('kick') && touchable(u.id)) box.append(btn('Kick ' + u.name, () => saveServer({ banned: [...(x.banned || []), u.id] })));
+    }
+    if (can('kick')) for (const id of x.banned || []) box.append(btn('Let ' + (who(id)?.name || 'member') + ' rejoin', () => saveServer({ banned: x.banned.filter(y => y !== id) })));
+  }
+  box.append(el('button', 'Done'));
+  const top = $('roles').scrollTop; $('roles').replaceChildren(box); $('roles').scrollTop = top;
+}
+let openRole = '';
+const pair = id => [me.id, id].sort().join('_');
+const link = id => friends.find(f => f.id === pair(id));
+const incoming = () => friends.filter(f => f.to === me.id && f.status === 'pending');
+const friendNote = id => link(id)?.status !== 'pending' ? '' : link(id).to === me.id ? 'Wants to be friends' : 'Request sent';
+async function unfriend(id) { try { await store.del('friends', pair(id)) } catch { fail() } }
+function friendList(row) {
+  const others = people.filter(u => u.id !== me.id);
+  return [['Friend requests', 'pending'], ['Friends', 'ok'], ['Add friends', undefined]].flatMap(([label, status]) => {
+    const list = others.filter(u => link(u.id)?.status === status);
+    return list.length ? [el('small', label + ', ' + list.length), ...list.map(row)] : [];
+  });
+}
+function friendButtons(u) {
+  const f = link(u.id), act = (label, fn) => btn(label, () => { $('card').close(); if (!me.name) return profile(); fn() }, 'go');
+  const set = data => put('friends', data);
+  if (!f) return [act('Add friend', () => set({ id: pair(u.id), from: me.id, to: u.id, status: 'pending', t: Date.now() }))];
+  if (f.status === 'ok') return [act('Remove friend', () => unfriend(u.id))];
+  if (f.to === me.id) return [act('Accept friend request', () => set({ ...f, status: 'ok' })), act('Decline', () => unfriend(u.id))];
+  return [act('Cancel friend request', () => unfriend(u.id))];
+}
+const who = (id, fallback) => id === me.id ? me : people.find(u => u.id === id) || fallback;
+const state = u => u.status !== 'off' && (u.id === me.id || Date.now() - u.t < 300000) ? u.status || 'online' : 'off';
+const safe = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#5865f2';
+function face(u, dot) {
+  const a = el('div', '', 'av'); a.style.background = safe(u.color) + '55';
+  if (String(u.photo).startsWith('data:image/')) { const i = el('img'); i.src = u.photo; i.alt = ''; a.append(i) } else a.textContent = u.emoji || '🙂';
+  if (dot) a.append(el('i', '', state(u)));
+  return a;
+}
+function two(top, bottom) { const d = el('span', '', 'two'); d.append(el('b', top), el('small', bottom || '')); return d }
+function card(u) {
+  const banner = el('div', '', 'banner'); banner.style.background = safe(u.banner);
+  const f = el('form'); f.method = 'dialog';
+  f.append(banner, face(u, true), two(u.name, (u.username ? '@' + u.username : '') + (u.pronouns ? ', ' + u.pronouns : '')), el('div', u.statustext), el('small', u.about), el('small', rolesOf(u.id).map(r => r.name).join(', ')));
+  if (u.id !== me.id) f.append(...friendButtons(u), btn('Send message', () => { $('card').close(); go('home', '', u.id) }, 'go'));
+  f.append(el('button', 'Close'));
+  $('card').replaceChildren(f); $('card').showModal();
+}
+const key = () => dm ? 'dm:' + [me.id, dm].sort().join(':') : server === 'lobby' ? room : server + '/' + room;
+const share = () => { save('me', me); if (store && me.name) put('users', { ...me, t: Date.now() }) };
+function go(s, r = 'general', person = null) { document.body.classList.toggle('open', s === 'home' && !person); server = s; room = r; dm = person; replyTo = editing = null; $('msg').value = ''; note(''); render() }
+let store;
+
+// Three places messages can live: your Firebase, Claude's shared storage, or just this browser.
+async function connect() {
+  if (FIREBASE_CONFIG) {
+    const base = 'https://www.gstatic.com/firebasejs/10.12.0/';
+    const { initializeApp } = await import(base + 'firebase-app.js');
+    const f = await import(base + 'firebase-firestore.js');
+    const db = f.getFirestore(initializeApp(FIREBASE_CONFIG));
+    return {
+      watch: (c, cb) => f.onSnapshot(f.query(f.collection(db,c), f.orderBy('t','desc'), f.limit(200)), s => cb(s.docs.map(d => d.data())), fail),
+      set: (c, o) => f.setDoc(f.doc(db,c,o.id), o),
+      del: (c, id) => f.deleteDoc(f.doc(db,c,id))
+    };
+  }
+  const db = window.claude?.use ? await window.claude.use('db') : null;
+  if (db) return {
+    watch: (c, cb) => db.collection(c).orderBy('t','desc').limit(200).onSnapshot(s => cb(s.docs.map(d => d.data())), fail),
+    set: (c, o) => db.doc(c + '/' + o.id).set(o),
+    del: (c, id) => db.doc(c + '/' + id).delete()
+  };
+  const subs = {};
+  const emit = c => subs[c]?.(load(c, []).slice().reverse());
+  addEventListener('storage', e => emit(e.key));
+  note('Preview mode: messages stay in this browser only.');
+  return {
+    watch: (c, cb) => { subs[c] = cb; emit(c) },
+    set: async (c, o) => { save(c, [...load(c,[]).filter(x => x.id !== o.id), o].sort((a,b) => a.t - b.t)); emit(c) },
+    del: async (c, id) => { save(c, load(c,[]).filter(x => x.id !== id)); emit(c) }
+  };
+}
+
+const note = t => $('note').textContent = t;
+const fail = () => note('Could not reach the chat. Check that you’re signed in and have permission to post.');
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e };
+const btn = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b };
+const put = async (c, o) => { try { await store.set(c, o); return true } catch { fail(); return false } };
+
+function render() {
+  const home = server === 'home';
+  const mine = [{ id: 'lobby', name: 'Yapatron' }, ...servers.filter(x => me.servers.includes(x.id) && !x.banned?.includes(me.id))];
+  const rail = (label, title, fn, on) => { const x = btn(label, fn, on ? 'on' : ''); x.title = title; x.setAttribute('aria-label', title); return x };
+  $('rail').replaceChildren(
+    rail(incoming().length ? '💬' + incoming().length : '💬', 'Friends and messages', () => go('home', ''), home),
+    ...mine.map(x => rail(x.name.slice(0,2).toUpperCase(), x.name, () => go(x.id), x.id === server)),
+    rail('＋', 'Create or join a server', () => { $('sname').value = $('code').value = ''; $('srv').returnValue = ''; $('srv').showModal() }));
+  const current = mine.find(x => x.id === server);
+  $('server').textContent = home ? 'Friends' : current?.name || 'Server';
+  const names = [...new Set(['general','random','gaming', ...extra.filter(c => (c.server || 'lobby') === server).map(c => c.name || c.id)])];
+  $('channels').replaceChildren(...(home
+    ? friendList(u => {
+        const k = 'dm:' + [me.id, u.id].sort().join(':'), last = messages.filter(m => m.room === k).sort((a,b) => b.t - a.t)[0];
+        const b = btn('', () => link(u.id)?.status === 'ok' ? go('home', '', u.id) : card(u), u.id === dm ? 'on' : ''); b.append(face(u, true), two(u.name, friendNote(u.id) || last?.text || u.statustext)); return b })
+    : names.map(c => btn('# ' + c, () => go(server, c), c === room ? 'on' : ''))));
+  $('manage').hidden = home || server === 'lobby';
+  $('add').hidden = !home && !can('channels');
+  $('msg').disabled = !can('send');
+  $('msg').placeholder = can('send') ? 'Message (try /roll, /flip or /shrug)' : 'You don’t have permission to send messages here';
+  $('add').textContent = home ? '+ Add friend by username' : '+ New channel';
+  const friend = people.find(u => u.id === dm);
+  $('title').textContent = home ? (friend ? '@ ' + friend.name : 'Pick someone to message') : '# ' + room;
+  if (current && server !== 'lobby') $('title').append(el('small', '  Invite code: ' + server));
+  $('send').hidden = home && !dm;
+  $('me').replaceChildren(face(me, true), two(me.name || 'Set your name', '@' + me.username), btn('⚙️', profile));
+  $('me').lastChild.setAttribute('aria-label', 'Settings');
+  $('members').hidden = home;
+  const members = people.filter(u => u.id !== me.id && (server === 'lobby' || u.servers?.includes(server)));
+  const all = [me, ...members];
+  $('members').replaceChildren(...[['Online', all.filter(u => state(u) !== 'off')], ['Offline', all.filter(u => state(u) === 'off')]].flatMap(([label, list]) => [el('small', label + ', ' + list.length), ...list.map(u => {
+    const b = btn('', () => card(u)); b.append(face(u, true), two(u.name || 'You', rolesOf(u.id).map(r => r.name).join(', ') || u.statustext)); b.querySelector('b').style.color = roleColor(u.id); return b })]));
+  const q = $('search').value.toLowerCase(), log = $('log');
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  const list = messages.filter(m => m.room === key() && String(m.text).toLowerCase().includes(q)).sort((a,b) => a.t - b.t);
+  log.replaceChildren(...list.map(m => {
+    const u = who(m.author, m), row = el('div','','m'), av = face(u), body = el('div','','body'), head = el('div'), name = el('b', u.name);
+    av.onclick = () => card({ ...u, id: m.author });
+    name.style.color = roleColor(m.author);
+    head.append(name, el('small', '  ' + new Date(m.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit', hour12: !prefs.clock}) + (m.edited ? ' (edited)' : '')));
+    body.append(head);
+    if (m.reply) body.append(el('small', '↪ ' + m.reply + '\n'));
+    body.append(el('div', m.text));
+    const tools = el('div','','tools'), r = m.reactions || {};
+    for (const e of ['👍','❤️','😂','🔥']) {
+      const who = r[e] || [];
+      tools.append(btn(e + (who.length ? ' ' + who.length : ''), () => {
+        const next = who.includes(me.id) ? who.filter(x => x !== me.id) : [...who, me.id];
+        put('messages', { ...m, reactions: { ...r, [e]: next } });
+      }, who.length ? 'r' : ''));
+    }
+    tools.append(btn('Reply', () => { replyTo = m; editing = null; note('Replying to ' + m.name); $('msg').focus() }));
+    if (m.author !== me.id && can('delete')) tools.append(btn('Delete', async () => { try { await store.del('messages', m.id) } catch { fail() } }));
+    if (m.author === me.id) tools.append(
+      btn('Edit', () => { editing = m; replyTo = null; $('msg').value = m.text; note('Editing your message'); $('msg').focus() }),
+      btn('Delete', async () => { try { await store.del('messages', m.id) } catch { fail() } }));
+    body.append(tools); row.append(av, body); return row;
+  }));
+  if (!list.length) log.append(el('p', q ? 'No messages match your search.' : server === 'home' && !dm ? 'People show up here once they set a name.' : 'It’s quiet in here. Say hello!', 'm'));
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+
+function apply() {
+  const root = document.documentElement;
+  if (prefs.theme) root.dataset.theme = prefs.theme; else delete root.dataset.theme;
+  root.style.setProperty('--me', prefs.accent); root.style.setProperty('--size', prefs.size);
+  root.style.setProperty('--gap', prefs.compact ? '1px' : '7px');
+}
+const preview = () => $('preview').replaceChildren(face({ ...me, photo, emoji: $('emoji').value, color: $('color').value }));
+const fields = ['username','name','pronouns','about','statustext','status','emoji','color','banner'];
+function profile() {
+  for (const k of fields) $(k).value = me[k] || '';
+  for (const k of ['theme','accent','size']) $(k).value = prefs[k];
+  for (const k of ['compact','clock','sound']) $(k).checked = prefs[k];
+  $('username').setCustomValidity('');
+  photo = me.photo || ''; $('file').value = ''; preview(); $('dlg').returnValue = ''; $('dlg').showModal();
+}
+// Pictures are cropped square and shrunk so they stay tiny.
+$('file').onchange = () => {
+  const file = $('file').files[0]; if (!file) return;
+  const url = new FileReader(), img = new Image();
+  url.onload = () => img.src = url.result;
+  img.onload = () => {
+    const c = el('canvas'), n = Math.min(img.width, img.height); c.width = c.height = 96;
+    c.getContext('2d').drawImage(img, (img.width-n)/2, (img.height-n)/2, n, n, 0, 0, 96, 96);
+    photo = c.toDataURL('image/jpeg', .8); preview();
+  };
+  url.readAsDataURL(file);
+};
+$('nophoto').onclick = () => { photo = ''; $('file').value = ''; preview() };
+$('emoji').oninput = $('color').oninput = preview;
+$('username').oninput = () => {
+  const v = clean($('username').value);
+  $('username').setCustomValidity(!/^[a-z0-9_.]{3,20}$/.test(v) ? 'Use 3 to 20 letters, numbers, dots or underscores.'
+    : people.some(u => u.id !== me.id && u.username === v) ? 'That username is taken.' : '');
+};
+$('fclose').onclick = () => $('fd').close();
+$('fform').onsubmit = async ev => {
+  ev.preventDefault();
+  const v = clean($('fname').value), say = t => $('fmsg').textContent = t;
+  if (!me.name) return say('Set your display name in settings first.');
+  const u = people.find(x => x.id !== me.id && x.username === v);
+  if (!u) return say(v === me.username ? 'That’s your own username.' : 'Nobody has that username. Check the spelling.');
+  const f = link(u.id);
+  if (f?.status === 'ok') return say('You’re already friends.');
+  if (f && f.from === me.id) return say('You already sent them a request.');
+  const data = f ? { ...f, status: 'ok' } : { id: pair(u.id), from: me.id, to: u.id, status: 'pending', t: Date.now() };
+  if (await put('friends', data)) { say(f ? 'You’re now friends.' : 'Request sent to @' + v + '.'); $('fname').value = '' }
+  else say('That didn’t send. Check that you’re signed in and can post.');
+};
+$('dlg').onclose = () => {
+  if ($('dlg').returnValue !== 'ok') return;
+  for (const k of fields) me[k] = $(k).value.trim();
+  me.username = clean(me.username);
+  me.name ||= 'Guest'; me.photo = photo;
+  for (const k of ['theme','accent','size']) prefs[k] = $(k).value;
+  for (const k of ['compact','clock','sound']) prefs[k] = $(k).checked;
+  if (prefs.sound) audio ||= new AudioContext();
+  save('prefs', prefs); apply(); share(); render();
+};
+$('manage').onclick = () => { openRole = ''; drawRoles(); $('roles').showModal() };
+$('menu').onclick = () => document.body.classList.add('open');
+function beep() {
+  if (!prefs.sound || me.status === 'dnd') return;
+  audio ||= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain();
+  g.gain.value = .05; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .12);
+}
+$('search').oninput = render;
+$('add').onclick = () => {
+  if (server === 'home') { $('fname').value = $('fmsg').textContent = ''; return $('fd').showModal() }
+  // Type the name in the message box, then press the button.
+  const n = $('msg').value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,20);
+  if (!can('channels')) return;
+  if (!n) { note('Type a channel name in the message box, then press “+ New channel”.'); return $('msg').focus() }
+  if (store) put('channels', { id: server === 'lobby' ? n : server + '_' + n, server, name: n, t: Date.now() });
+  extra.push({ server, name: n }); go(server, n);
+};
+$('srv').onclose = () => {
+  if ($('srv').returnValue !== 'ok' || !store) return;
+  let id = $('code').value.trim().toLowerCase();
+  const name = $('sname').value.trim();
+  if (id) { const x = servers.find(x => x.id === id);
+    if (!x || x.banned?.includes(me.id)) return note(x ? 'You were kicked from that server.' : 'No server has that invite code.') }
+  else if (name) { id = uid().slice(-6); const x = { id, name, owner: me.id, t: Date.now() }; servers.push(x); put('servers', x) }
+  else return;
+  me.servers = [...new Set([...me.servers, id])]; share(); go(id);
+};
+$('send').onsubmit = async ev => {
+  ev.preventDefault();
+  let text = $('msg').value.trim();
+  if (!text || !store || !can('send')) return;
+  if (!me.name) return profile();
+  if (text === '/roll') text = '🎲 rolled a ' + (1 + Math.floor(Math.random()*6));
+  if (text === '/flip') text = '🪙 flipped ' + (Math.random() < .5 ? 'heads' : 'tails');
+  if (text === '/shrug') text = '¯\\_(ツ)_/¯';
+  const msg = editing ? { ...editing, text, edited: true } : {
+    id: uid(), t: Date.now(), room: key(), text, author: me.id, name: me.name, emoji: me.emoji, color: me.color,
+    reply: replyTo ? (replyTo.name + ': ' + replyTo.text).slice(0,70) : ''
+  };
+  $('msg').value = ''; replyTo = editing = null; note('');
+  if (!await put('messages', msg)) $('msg').value = text;
+  $('log').scrollTop = $('log').scrollHeight;
+};
+
+apply(); render();
+if (!me.name) profile();
+try {
+  store = await connect();
+  let seen;
+  store.watch('messages', list => {
+    if (seen && list.some(m => !seen.has(m.id) && m.author !== me.id && (!m.room.startsWith('dm:') || m.room.includes(me.id)) && Date.now() - m.t < 60000)) beep();
+    seen = new Set(list.map(m => m.id)); messages = list; render() });
+  store.watch('channels', list => { extra = list.slice().reverse(); render() });
+  store.watch('servers', list => { servers = list.slice().reverse();
+    if (srv()?.banned?.includes(me.id)) { $('roles').close(); go('lobby') } else render(); });
+  store.watch('friends', list => { friends = list; render() });
+  store.watch('users', list => { people = list; render() });
+  share();
+  setInterval(() => { if (!document.hidden) share() }, 120000);
+} catch { fail() }
+</script>
+</body>
+</html>
